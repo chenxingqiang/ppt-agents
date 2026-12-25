@@ -33,8 +33,8 @@ def check_virtual_env() -> bool:
     """Check if running in a virtual environment."""
     in_venv = sys.prefix != sys.base_prefix
     if not in_venv:
-        logger.warning("Not running in a virtual environment!")
-        logger.info("Please activate your virtual environment:")
+        logger.warning("Not running in a virtual environment.")
+        logger.info("A virtual environment is recommended:")
         logger.info("  source .venv/bin/activate  # On Unix/Mac")
         logger.info("  .venv\\Scripts\\activate    # On Windows")
         return False
@@ -293,16 +293,20 @@ def generate_all_templates(output_dir: str = "templates") -> List[str]:
 def extract_title_from_markdown(file_path: str) -> str:
     """Extract the title from a markdown file."""
     with open(file_path, 'r', encoding='utf-8') as f:
-        content = f.read()
-        first_line = content.split('\n')[0]
-        title = first_line.strip('# ').replace(':', '-').replace('/', '-')
-        return title
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line:
+                continue
+            title = line.lstrip('#').strip().replace(':', '-').replace('/', '-')
+            title = title.replace('*', '')
+            return title
+    return ""
 
 
 def generate_ppt_from_markdown(
     input_dir: str,
     output_dir: str,
-    template_path: str = "templates/modern_template.pptx",
+    template_path: Optional[str] = "templates/modern_template.pptx",
     mode: str = "simple",
     clean_existing: bool = False
 ) -> Dict:
@@ -361,8 +365,15 @@ def generate_ppt_from_markdown(
                 generator.process_markdown_file(md_file, output_file)
             
             if os.path.exists(output_file) and os.path.getsize(output_file) > 0:
-                logger.info(f"Generated: {output_file}")
-                stats['successful'] += 1
+                from pptx import Presentation
+                slide_count = len(Presentation(output_file).slides)
+                if slide_count == 0:
+                    logger.error(f"Generated empty presentation for {md_file}")
+                    stats['failed'] += 1
+                    stats['failed_files'].append(md_file)
+                else:
+                    logger.info(f"Generated: {output_file} ({slide_count} slides)")
+                    stats['successful'] += 1
             else:
                 stats['failed'] += 1
                 stats['failed_files'].append(md_file)
@@ -438,9 +449,9 @@ def main():
         return 1
     
     if args.command == 'check':
-        venv_ok = check_virtual_env()
+        check_virtual_env()
         deps_ok = check_dependencies()
-        return 0 if (venv_ok and deps_ok) else 1
+        return 0 if deps_ok else 1
     
     elif args.command == 'template':
         if args.all:
@@ -455,11 +466,22 @@ def main():
         return 0
     
     elif args.command == 'generate':
-        # Ensure template exists
+        # Detailed mode still needs a template file with slide layouts.
+        # Simple mode can fall back to python-pptx default layouts.
         if not os.path.exists(args.template):
             logger.warning(f"Template not found: {args.template}")
-            logger.info("Generating default template...")
-            generate_template(output_path=args.template)
+            if args.mode == "detailed":
+                logger.info("Creating a blank default template for detailed mode...")
+                from pptx import Presentation
+                from pptx.util import Inches
+                prs = Presentation()
+                prs.slide_width = Inches(13.33)
+                prs.slide_height = Inches(7.5)
+                os.makedirs(os.path.dirname(args.template) or ".", exist_ok=True)
+                prs.save(args.template)
+            else:
+                logger.info("Using built-in default layouts...")
+                args.template = None
         
         stats = generate_ppt_from_markdown(
             input_dir=args.input,
