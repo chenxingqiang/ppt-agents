@@ -13,6 +13,8 @@ import markdown
 from bs4 import BeautifulSoup
 from typing import List, Dict, Optional, Any
 
+from src.lecture_outline import extract_lecture_metadata, is_lecture_outline, normalize_lecture_outline
+
 
 TABLE_LINE_RE = re.compile(r"^\s*\|.+\|\s*$")
 
@@ -43,7 +45,11 @@ class MarkdownReader:
         self.references = []  # Store all references
         self.ref_counter = 1  # Counter for reference numbering
         with open(markdown_path, "r", encoding="utf-8") as file:
-            self.md_content = file.read()
+            raw_content = file.read()
+        self.md_content = normalize_lecture_outline(raw_content)
+        self.lecture_metadata = (
+            extract_lecture_metadata(raw_content) if is_lecture_outline(raw_content) else None
+        )
         normalized = ensure_markdown_table_breaks(self.md_content)
         # Enable table extension and other useful extensions
         self.html_content = markdown.markdown(
@@ -156,8 +162,16 @@ class MarkdownReader:
         return fallback.text if fallback else ""
 
     def get_subtitle(self):
+        if self.lecture_metadata and self.lecture_metadata.get("subtitle"):
+            return self.lecture_metadata["subtitle"]
+        for line in self.md_content.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("- 副标题") or stripped.lower().startswith("- subtitle"):
+                return stripped.split(":", 1)[-1].strip() if ":" in stripped else ""
         subtitle = self.soup.find("h2")
-        return subtitle.text if subtitle else ""
+        if subtitle and subtitle.text.strip() not in {"目录页", "目录", "Contents", "Agenda"}:
+            return subtitle.text
+        return ""
 
     def get_sections(self):
         """Get all sections from the markdown content."""

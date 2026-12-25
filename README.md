@@ -12,6 +12,7 @@ The current implementation is a deterministic Markdown-to-PPTX generator. It doe
 - Keep speaker notes when a slide contains a `Notes:` block
 - Generate with built-in 16:9 layouts, or reuse layouts from a `.pptx` template
 - Batch-process lecture notes, course outlines, and business-plan Markdown already in this repo
+- Rewrite lecture outlines so the topic `#` heading becomes the title slide, with the stage name as subtitle
 
 ## Installation
 

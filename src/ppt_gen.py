@@ -15,6 +15,7 @@ import os
 from datetime import datetime
 
 # Re-export commonly used classes for convenience
+from src.lecture_outline import strip_leading_number
 from src.md_reader import MarkdownReader
 from src.ppt_template_reader import PPTTemplateReader
 
@@ -96,16 +97,27 @@ class DetailedPPTGenerator:
         
         return "\n".join(lines)
 
+    def _is_structural_section(self, section) -> bool:
+        title = strip_leading_number(section.get("title", "")).strip().lower()
+        if title in {"目录", "目录页", "contents", "agenda", "outline", "标题页", "title"}:
+            return True
+        if title == (self.title or "").strip().lower():
+            return True
+        return False
+
     def generate_ppt(self):
         # Title Slide
         self._add_slide("title", self.title, self.subtitle)
 
         # Get all sections
-        sections = self.markdown_reader.get_sections()
+        sections = [
+            section for section in self.markdown_reader.get_sections()
+            if not self._is_structural_section(section)
+        ]
         
         # Generate Table of Contents
         toc_content = "\n".join(
-            [f"{i+1}. {section['title']}"
+            [f"{i+1}. {strip_leading_number(section['title'])}"
              for i, section in enumerate(sections)]
         )
         self._add_slide("toc", "目录", toc_content)
@@ -113,7 +125,12 @@ class DetailedPPTGenerator:
         # Process each section
         for section in sections:
             # Add section title slide
-            self._add_slide("section", section["title"], "", references=section.get("references", []))
+            self._add_slide(
+                "section",
+                strip_leading_number(section["title"]),
+                "",
+                references=section.get("references", []),
+            )
 
             # Process content based on type
             for content_item in section["content"]:
