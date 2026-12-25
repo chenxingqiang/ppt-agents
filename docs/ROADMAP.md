@@ -12,8 +12,8 @@ This roadmap follows the current evidence: the converter now produces editable d
 
 1. Handle the remaining lecture slides whose outline labels are broken across lines
 2. Collapse detailed-mode output so one section becomes one or two slides instead of one slide per paragraph
-3. Package the CLI (`pip install`) so users do not need to clone the repo
-4. Unify simple and detailed modes on one parser and one layout mapper
+3. Point detailed mode at the shared slide compiler used by simple mode and handout export
+4. Package the CLI (`pip install`) so users do not need to clone the repo
 5. Add image embedding only after the corpus actually contains image files
 
 ## Later, only with evidence of demand

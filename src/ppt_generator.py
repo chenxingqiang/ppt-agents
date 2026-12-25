@@ -16,7 +16,14 @@ from typing import Dict, List, Tuple, Optional
 import os
 import re
 
-from src.lecture_outline import normalize_lecture_outline, split_lecture_slide
+from src.lecture_outline import normalize_lecture_outline
+from src.slide_compiler import (
+    clean_title,
+    detect_slide_type,
+    parse_slide_chunk,
+    split_by_headings,
+    split_into_slides,
+)
 
 
 TABLE_LINE_RE = re.compile(r"^\s*\|.+\|\s*$")
@@ -98,26 +105,7 @@ class PPTGenerator:
         return self.layouts[0]
 
     def _detect_slide_type(self, title: str, content: str, is_first: bool) -> str:
-        title_lower = title.lower() if title else ''
-
-        if is_first:
-            return 'title'
-
-        for kw in self.TOC_KEYWORDS:
-            if kw in title_lower:
-                return 'toc'
-
-        content_lines = [l for l in content.split('\n') if l.strip() and not l.startswith('**')]
-        if len(content_lines) <= 1 and len(title) < 30:
-            for kw in self.SECTION_KEYWORDS:
-                if kw in title_lower:
-                    return 'section'
-
-        for kw in self.CLOSING_KEYWORDS:
-            if kw in title_lower and len(content_lines) <= 1:
-                return 'closing'
-
-        return 'content'
+        return detect_slide_type(title, content, is_first)
 
     def _get_layout(self, slide_type: str):
         preferences = {
@@ -131,10 +119,7 @@ class PPTGenerator:
         return self._find_layout(preferences.get(slide_type, ['title and content']), fallback_index)
 
     def _clean_title(self, raw_title: str) -> str:
-        title = raw_title.lstrip('#').strip()
-        title = re.sub(r'^\d+\.\s*', '', title)
-        title = re.sub(r'\*\*([^*]+)\*\*', r'\1', title)
-        return title.strip()
+        return clean_title(raw_title)
 
     def _extract_subtitle(self, lines: List[str], start_idx: int) -> Tuple[str, int]:
         subtitle = ""
@@ -337,25 +322,13 @@ class PPTGenerator:
         return None
 
     def create_slide(self, markdown_content: str, is_first: bool = False):
-        lines = markdown_content.strip().split('\n')
-
-        title = None
-        content_start = 0
-
-        for i, line in enumerate(lines):
-            if line.startswith('#'):
-                title = self._clean_title(line)
-                content_start = i + 1
-                break
-
-        if not title:
+        parsed = parse_slide_chunk(markdown_content, is_first=is_first)
+        if parsed is None:
             return None
 
-        content = '\n'.join(lines[content_start:])
-        lecture_notes = []
-        if not is_first:
-            content, lecture_notes = split_lecture_slide(content)
-        slide_type = self._detect_slide_type(title, content, is_first)
+        title = parsed.title
+        content = parsed.body
+        slide_type = parsed.slide_type
         layout = self._get_layout(slide_type)
         slide = self.prs.slides.add_slide(layout)
 
@@ -372,11 +345,10 @@ class PPTGenerator:
                 para.font.bold = True
 
         if slide_type == 'title':
-            subtitle, _content_start_new = self._extract_subtitle(lines, content_start)
-            if subtitle:
+            if parsed.subtitle:
                 for shape in slide.placeholders:
                     if shape.placeholder_format.idx == 1:
-                        shape.text = subtitle
+                        shape.text = parsed.subtitle
                         for para in shape.text_frame.paragraphs:
                             para.font.size = self.font_sizes['title_subtitle']
                         break
@@ -403,91 +375,20 @@ class PPTGenerator:
             top = 4.6 if formatted_items else 1.8
             self._add_table(slide, tables[0], top)
 
-        notes_lines = []
-        capture_notes = False
-        for line in lines[content_start:]:
-            stripped = line.strip()
-            if stripped.lower().startswith('notes:'):
-                capture_notes = True
-                remainder = stripped.split(':', 1)[-1].strip()
-                if remainder:
-                    notes_lines.append(remainder)
-                continue
-            if capture_notes:
-                if stripped.startswith('#'):
-                    break
-                if stripped:
-                    notes_lines.append(stripped.lstrip('- ').strip())
-        if lecture_notes:
-            notes_lines.extend(lecture_notes)
-        if notes_lines:
-            slide.notes_slide.notes_text_frame.text = "\n".join(notes_lines)
+        if parsed.notes:
+            slide.notes_slide.notes_text_frame.text = parsed.notes
 
         return slide
 
     def _chunk_starts_with_heading(self, chunk: str) -> bool:
-        for line in chunk.splitlines():
-            stripped = line.strip()
-            if stripped:
-                return stripped.startswith('#')
-        return False
+        from src.slide_compiler import chunk_starts_with_heading
+        return chunk_starts_with_heading(chunk)
 
     def _split_into_slides(self, content: str) -> List[str]:
-        lines = content.split('\n')
-        # Only treat a standalone --- line as a slide break. Markdown tables
-        # also contain --- in the separator row and must not be split.
-        # A single trailing --- is common in lecture notes and is not a deck
-        # structure; require at least two separators before preferring ---.
-        dash_breaks = sum(1 for line in lines if line.strip() == '---')
-        if dash_breaks >= 2:
-            slides = []
-            current = []
-            for line in lines:
-                if line.strip() == '---':
-                    chunk = '\n'.join(current).strip()
-                    if chunk:
-                        slides.append(chunk)
-                    current = []
-                else:
-                    current.append(line)
-            chunk = '\n'.join(current).strip()
-            if chunk:
-                slides.append(chunk)
-            heading_slides = self._split_by_headings(content)
-            # Dense --- decks (BP / Marp-style) keep --- as the slide boundary.
-            # Sparse --- rules in lecture notes are usually appendix separators.
-            if len(slides) >= 5:
-                return slides
-            if (
-                len(slides) > 1
-                and all(self._chunk_starts_with_heading(chunk) for chunk in slides)
-                and len(slides) >= len(heading_slides)
-            ):
-                return slides
-
-        return self._split_by_headings(content)
+        return split_into_slides(content)
 
     def _split_by_headings(self, content: str) -> List[str]:
-        slides = []
-        current_slide = []
-        lines = content.split('\n')
-
-        h2_count = sum(1 for line in lines if line.startswith('## '))
-        h3_count = sum(1 for line in lines if line.startswith('### '))
-        section_pattern = '### ' if h3_count > h2_count else '## '
-
-        for line in lines:
-            if line.startswith(section_pattern) or (line.startswith('# ') and not line.startswith('## ')):
-                if current_slide:
-                    slides.append('\n'.join(current_slide))
-                current_slide = [line]
-            else:
-                current_slide.append(line)
-
-        if current_slide:
-            slides.append('\n'.join(current_slide))
-
-        return slides
+        return split_by_headings(content)
 
     def process_markdown_file(self, markdown_path: str, output_path: str):
         with open(markdown_path, 'r', encoding='utf-8') as f:

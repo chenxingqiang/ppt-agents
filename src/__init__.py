@@ -13,6 +13,7 @@ from src.ppt_generator import PPTGenerator
 from src.ppt_template_generator import PPTTemplateGenerator
 from src.ppt_template_reader import PPTTemplateReader
 from src.ppt_gen import DetailedPPTGenerator
+from src.slide_compiler import CompiledSlide, compile_markdown, compile_markdown_file, render_handout
 
 __all__ = [
     'MarkdownReader',
@@ -23,6 +24,10 @@ __all__ = [
     'PPTTemplateGenerator',
     'PPTTemplateReader',
     'DetailedPPTGenerator',
+    'CompiledSlide',
+    'compile_markdown',
+    'compile_markdown_file',
+    'render_handout',
 ]
 
 __version__ = '1.0.0'

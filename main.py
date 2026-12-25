@@ -3,7 +3,8 @@
 PPT Agents - Unified CLI for generating PowerPoint presentations from markdown files.
 
 Usage:
-    python main.py generate --input <dir> --output <dir> [--template <path>]
+    python main.py generate --input <file-or-dir> --output <dir> [--template <path>]
+    python main.py handout --input <file-or-dir> --output <dir>
     python main.py template --theme <name> --output <path>
     python main.py template --all
     python main.py check
@@ -309,6 +310,15 @@ def extract_title_from_markdown(file_path: str) -> str:
     return h1_title or first_heading
 
 
+def collect_markdown_files(input_path: str) -> List[str]:
+    """Return Markdown files from a file path or a directory."""
+    if os.path.isfile(input_path):
+        return [input_path] if input_path.lower().endswith(".md") else []
+    if os.path.isdir(input_path):
+        return sorted(glob.glob(os.path.join(input_path, "*.md")))
+    return []
+
+
 def generate_ppt_from_markdown(
     input_dir: str,
     output_dir: str,
@@ -317,10 +327,10 @@ def generate_ppt_from_markdown(
     clean_existing: bool = False
 ) -> Dict:
     """
-    Generate PPT files from markdown files in a directory.
+    Generate PPT files from markdown files in a directory or a single file.
     
     Args:
-        input_dir: Directory containing markdown files
+        input_dir: Directory containing markdown files, or one markdown file
         output_dir: Directory for output PPT files
         template_path: Path to the PowerPoint template
         mode: Generation mode ('simple' or 'detailed')
@@ -341,11 +351,13 @@ def generate_ppt_from_markdown(
             logger.info(f"Cleaned: {f}")
     
     # Get markdown files
-    md_files = sorted(glob.glob(os.path.join(input_dir, "*.md")))
+    md_files = collect_markdown_files(input_dir)
     stats['total'] = len(md_files)
     
     if not md_files:
-        logger.warning(f"No markdown files found in {input_dir}")
+        logger.error(f"No markdown files found in {input_dir}")
+        stats['failed'] = 1
+        stats['failed_files'].append(input_dir)
         return stats
     
     logger.info(f"Found {len(md_files)} markdown files")
@@ -408,6 +420,58 @@ def generate_ppt_from_markdown(
     return stats
 
 
+def generate_handouts(input_path: str, output_dir: str, clean_existing: bool = False) -> Dict:
+    """Compile Markdown files into instructor handouts with slide text and notes."""
+    from src.slide_compiler import compile_markdown_file, render_handout
+
+    stats = {'total': 0, 'successful': 0, 'failed': 0, 'failed_files': []}
+    os.makedirs(output_dir, exist_ok=True)
+
+    if clean_existing:
+        for old_file in glob.glob(os.path.join(output_dir, "*.md")):
+            os.remove(old_file)
+            logger.info(f"Cleaned: {old_file}")
+
+    md_files = collect_markdown_files(input_path)
+    stats['total'] = len(md_files)
+    if not md_files:
+        logger.error(f"No markdown files found in {input_path}")
+        stats['failed'] = 1
+        stats['failed_files'].append(input_path)
+        return stats
+
+    for md_file in md_files:
+        try:
+            logger.info(f"Compiling handout: {md_file}")
+            slides = compile_markdown_file(md_file)
+            if not slides:
+                logger.error(f"Skipping empty or slide-less markdown file: {md_file}")
+                stats['failed'] += 1
+                stats['failed_files'].append(md_file)
+                continue
+            title = extract_title_from_markdown(md_file) or os.path.splitext(os.path.basename(md_file))[0]
+            safe_title = title.replace(" ", "").replace("/", "-").replace(":", "-")
+            base_name = os.path.splitext(os.path.basename(md_file))[0]
+            output_file = os.path.join(output_dir, f"{base_name}-{safe_title}.md")
+            handout = render_handout(slides, source_name=os.path.basename(md_file))
+            with open(output_file, "w", encoding="utf-8") as handle:
+                handle.write(handout)
+            logger.info(f"Wrote handout: {output_file} ({len(slides)} slides)")
+            stats['successful'] += 1
+        except Exception as e:
+            logger.error(f"Error compiling {md_file}: {e}")
+            stats['failed'] += 1
+            stats['failed_files'].append(md_file)
+
+    logger.info(f"\n{'='*50}")
+    logger.info(f"Handouts: {stats['successful']}/{stats['total']} successful")
+    if stats['failed_files']:
+        logger.warning(f"Failed ({len(stats['failed_files'])}):")
+        for failed in stats['failed_files']:
+            logger.warning(f"  - {failed}")
+    return stats
+
+
 # =============================================================================
 # CLI Interface
 # =============================================================================
@@ -420,8 +484,10 @@ def create_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
+  %(prog)s generate -i examples/quickstart.md -o output
   %(prog)s generate -i iechor-bp-md -o iechor-bp-ppt
   %(prog)s generate -i llm-lecture-md -o llm-lecture-ppt --mode detailed
+  %(prog)s handout -i llm-lecture-md/1.md -o output/handouts
   %(prog)s template --theme modern --output templates/modern.pptx
   %(prog)s template --all
   %(prog)s check
@@ -432,11 +498,16 @@ Examples:
     
     # Generate command
     gen_parser = subparsers.add_parser('generate', help='Generate PPT from markdown files')
-    gen_parser.add_argument('-i', '--input', required=True, help='Input directory with markdown files')
+    gen_parser.add_argument('-i', '--input', required=True, help='Input markdown file or directory')
     gen_parser.add_argument('-o', '--output', required=True, help='Output directory for PPT files')
     gen_parser.add_argument('-t', '--template', default='templates/modern_template.pptx', help='Template path')
     gen_parser.add_argument('-m', '--mode', choices=['simple', 'detailed'], default='simple', help='Generation mode')
     gen_parser.add_argument('-c', '--clean', action='store_true', help='Clean existing PPT files first')
+
+    handout_parser = subparsers.add_parser('handout', help='Export instructor notes from markdown slides')
+    handout_parser.add_argument('-i', '--input', required=True, help='Input markdown file or directory')
+    handout_parser.add_argument('-o', '--output', required=True, help='Output directory for handout markdown')
+    handout_parser.add_argument('-c', '--clean', action='store_true', help='Clean existing handout files first')
     
     # Template command
     tpl_parser = subparsers.add_parser('template', help='Generate PowerPoint templates')
@@ -502,6 +573,14 @@ def main():
             template_path=args.template,
             mode=args.mode,
             clean_existing=args.clean
+        )
+        return 0 if stats['failed'] == 0 else 1
+
+    elif args.command == 'handout':
+        stats = generate_handouts(
+            input_path=args.input,
+            output_dir=args.output,
+            clean_existing=args.clean,
         )
         return 0 if stats['failed'] == 0 else 1
     
