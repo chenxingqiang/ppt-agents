@@ -103,3 +103,51 @@ def normalize_lecture_outline(markdown_text: str) -> str:
 
 def strip_leading_number(title: str) -> str:
     return LEADING_NUMBER_RE.sub("", title).strip()
+
+
+NOTE_LABELS = ("主要内容简述", "重要参考文献", "参考文献", "示例")
+BODY_LABELS = ("主要观点",)
+LABEL_RE = re.compile(
+    r"^\s*[-*]?\s*\**(" + "|".join(NOTE_LABELS + BODY_LABELS) + r")\**\s*[:：]?\s*(.*)$"
+)
+
+
+def looks_like_lecture_slide(content: str) -> bool:
+    # Require the lecture-outline labels. A generic 参考文献 block is not enough,
+    # because course and business-plan decks also use that heading.
+    return "主要内容简述" in content or "主要观点" in content
+
+
+def split_lecture_slide(content: str) -> Tuple[str, List[str]]:
+    """Keep teaching points on the slide and move outline metadata into notes."""
+    if not looks_like_lecture_slide(content):
+        return content, []
+
+    body: List[str] = []
+    notes: List[str] = []
+    destination = "body"
+
+    for raw_line in content.splitlines():
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        match = LABEL_RE.match(stripped)
+        if match:
+            label, remainder = match.group(1), match.group(2).strip()
+            if label in BODY_LABELS:
+                destination = "body"
+                if remainder:
+                    body.append(remainder)
+            else:
+                destination = "notes"
+                notes.append(label if not remainder else f"{label}: {remainder}")
+            continue
+        cleaned = stripped.lstrip("-* ").strip()
+        if destination == "notes":
+            notes.append(cleaned)
+        elif stripped.startswith(("-", "*")):
+            body.append(f"- {cleaned}")
+        else:
+            body.append(cleaned)
+
+    return "\n".join(body), [note for note in notes if note]
