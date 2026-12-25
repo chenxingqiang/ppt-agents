@@ -16,7 +16,7 @@ from typing import Dict, List, Tuple, Optional
 import os
 import re
 
-from src.lecture_outline import normalize_lecture_outline
+from src.lecture_outline import normalize_lecture_outline, split_lecture_slide
 
 
 TABLE_LINE_RE = re.compile(r"^\s*\|.+\|\s*$")
@@ -352,6 +352,9 @@ class PPTGenerator:
             return None
 
         content = '\n'.join(lines[content_start:])
+        lecture_notes = []
+        if not is_first:
+            content, lecture_notes = split_lecture_slide(content)
         slide_type = self._detect_slide_type(title, content, is_first)
         layout = self._get_layout(slide_type)
         slide = self.prs.slides.add_slide(layout)
@@ -415,6 +418,8 @@ class PPTGenerator:
                     break
                 if stripped:
                     notes_lines.append(stripped.lstrip('- ').strip())
+        if lecture_notes:
+            notes_lines.extend(lecture_notes)
         if notes_lines:
             slide.notes_slide.notes_text_frame.text = "\n".join(notes_lines)
 

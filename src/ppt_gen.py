@@ -15,7 +15,7 @@ import os
 from datetime import datetime
 
 # Re-export commonly used classes for convenience
-from src.lecture_outline import strip_leading_number
+from src.lecture_outline import split_lecture_slide, strip_leading_number
 from src.md_reader import MarkdownReader
 from src.ppt_template_reader import PPTTemplateReader
 
@@ -159,21 +159,23 @@ class DetailedPPTGenerator:
                             references=references,
                         )
                 elif content_item["type"] == "list":
-                    # Format list items
-                    list_content = "\n".join(content_item["data"])
+                    list_content, lecture_notes = split_lecture_slide("\n".join(content_item["data"]))
+                    notes = list(section.get("notes", [])) + lecture_notes
                     self._add_slide(
                         "content",
                         section["title"],
                         list_content,
-                        notes=section.get("notes", []),
+                        notes=notes,
                         references=section.get("references", [])
                     )
                 else:  # text content
+                    text_content, lecture_notes = split_lecture_slide(content_item["data"])
+                    notes = list(section.get("notes", [])) + lecture_notes
                     self._add_slide(
                         "content",
                         section["title"],
-                        content_item["data"],
-                        notes=section.get("notes", []),
+                        text_content,
+                        notes=notes,
                         references=section.get("references", [])
                     )
 
