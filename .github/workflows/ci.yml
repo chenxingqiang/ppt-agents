@@ -26,7 +26,8 @@ jobs:
       - name: CLI smoke test
         run: |
           python main.py check
-          python main.py generate -i examples -o /tmp/ppt-agents-example
+          python main.py generate -i examples/quickstart.md -o /tmp/ppt-agents-example
+          python main.py handout -i llm-lecture-md/1.md -o /tmp/ppt-agents-handout
           python - <<'PY'
           from pathlib import Path
           from pptx import Presentation
@@ -35,4 +36,10 @@ jobs:
           prs = Presentation(str(files[0]))
           assert len(prs.slides) >= 4
           print(f"generated {files[0].name} with {len(prs.slides)} slides")
+          handouts = list(Path("/tmp/ppt-agents-handout").glob("*.md"))
+          assert handouts, "CLI did not write a handout"
+          text = handouts[0].read_text(encoding="utf-8")
+          assert "### 讲稿" in text
+          assert "Sun, Y." in text
+          print(f"wrote {handouts[0].name}")
           PY

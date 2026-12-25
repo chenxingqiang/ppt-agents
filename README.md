@@ -6,7 +6,7 @@ The current implementation is a deterministic Markdown-to-PPTX generator. It doe
 
 ## What works today
 
-- Convert a directory of Markdown files into `.pptx`
+- Convert a Markdown file or a directory of Markdown files into `.pptx`
 - Split slides by standalone `---` lines or by `#` / `##` / `###` headings
 - Render titles, subtitles, bullets, numbered lists, and native tables
 - Keep speaker notes when a slide contains a `Notes:` block
@@ -14,6 +14,7 @@ The current implementation is a deterministic Markdown-to-PPTX generator. It doe
 - Batch-process lecture notes, course outlines, and business-plan Markdown already in this repo
 - Rewrite lecture outlines so the topic `#` heading becomes the title slide, with the stage name as subtitle
 - Keep lecture talking points on the slide and move briefs, references, and figure captions into speaker notes
+- Export instructor handouts that keep slide talking points and speaker notes in one Markdown file
 
 ## Installation
 
@@ -29,10 +30,11 @@ pip install -r requirements.txt
 
 ```bash
 python main.py check
-python main.py generate -i examples -o output
+python main.py generate -i examples/quickstart.md -o output
+python main.py handout -i llm-lecture-md/1.md -o output/handouts
 ```
 
-The example command writes an editable deck to `output/`.
+The generate command writes an editable deck to `output/`. The handout command writes a Markdown teaching script with slide points and speaker notes.
 
 ### Generate from the bundled corpora
 
@@ -72,12 +74,13 @@ These commands write preview `.pptx` files. They are optional. Generation itself
 ## CLI
 
 ```
-usage: ppt-agents [-h] {generate,template,check} ...
+usage: ppt-agents [-h] {generate,handout,template,check} ...
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `generate` | Convert Markdown files in a directory to PPTX |
+| `generate` | Convert a Markdown file or directory to PPTX |
+| `handout` | Export slide talking points and speaker notes as Markdown |
 | `template` | Write theme preview PPTX files |
 | `check` | Verify runtime dependencies |
 
@@ -85,11 +88,19 @@ usage: ppt-agents [-h] {generate,template,check} ...
 
 | Option | Description |
 |--------|-------------|
-| `-i, --input` | Input directory with Markdown files |
+| `-i, --input` | Input Markdown file or directory |
 | `-o, --output` | Output directory for PPTX files |
 | `-t, --template` | Optional template path |
 | `-m, --mode` | `simple` (default) or `detailed` |
 | `-c, --clean` | Delete existing PPTX files in the output directory first |
+
+### Handout options
+
+| Option | Description |
+|--------|-------------|
+| `-i, --input` | Input Markdown file or directory |
+| `-o, --output` | Output directory for handout Markdown |
+| `-c, --clean` | Delete existing handout files in the output directory first |
 
 ## Markdown conventions
 
@@ -105,9 +116,13 @@ A single trailing `---` in lecture notes is treated as a horizontal rule, not as
 
 ```python
 from src.ppt_generator import PPTGenerator
+from src.slide_compiler import compile_markdown_file, render_handout
 
 generator = PPTGenerator()  # built-in 16:9 layouts
 generator.process_markdown_file("examples/quickstart.md", "output/quickstart.pptx")
+
+slides = compile_markdown_file("llm-lecture-md/1.md")
+handout = render_handout(slides, source_name="1.md")
 ```
 
 ## Tests
@@ -121,7 +136,7 @@ pytest -q
 
 ```
 ppt-agents/
-├── src/                 # parser, generators, template helpers
+├── src/                 # parser, slide compiler, generators, template helpers
 ├── examples/            # runnable Markdown example
 ├── tests/               # unit and CLI tests
 ├── llm-lecture-md/      # lecture Markdown corpus
@@ -136,6 +151,7 @@ ppt-agents/
 - Images, charts, and freeform visual layouts are not generated yet
 - `LayoutAnalyzer` is present in `src/` but is not on the generation path
 - Theme preview files do not restyle generated decks
+- Handout export uses the simple-mode slide compiler; detailed mode still builds its own slide sequence
 - Output quality still depends on how consistently the source Markdown is structured
 
 ## License
