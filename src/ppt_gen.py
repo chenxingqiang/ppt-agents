@@ -37,10 +37,11 @@ def remove_non_alphanumeric(s: str) -> str:
     return filtered_string
 
 class DetailedPPTGenerator:
-    def __init__(self, template_reader, markdown_reader, output_dir):
+    def __init__(self, template_reader, markdown_reader, output_dir, collapse_sections: bool = False):
         self.template_reader = template_reader
         self.markdown_reader = markdown_reader
         self.output_dir = output_dir
+        self.collapse_sections = collapse_sections
         self.title = markdown_reader.get_title()
         self.subtitle = markdown_reader.get_subtitle()
 
@@ -105,6 +106,112 @@ class DetailedPPTGenerator:
             return True
         return False
 
+    def _partition_section_content(self, section):
+        """Split section blocks into merged prose/lists, tables, and lecture notes."""
+        body_parts = []
+        lecture_notes = []
+        tables = []
+        for content_item in section.get("content", []):
+            if content_item["type"] == "table":
+                tables.append(content_item["data"])
+            elif content_item["type"] == "list":
+                list_content, notes = split_lecture_slide("\n".join(content_item["data"]))
+                if list_content.strip():
+                    body_parts.append(list_content.strip())
+                lecture_notes.extend(notes)
+            else:
+                text_content, notes = split_lecture_slide(content_item["data"])
+                if text_content.strip():
+                    body_parts.append(text_content.strip())
+                lecture_notes.extend(notes)
+        merged_body = "\n\n".join(body_parts)
+        return merged_body, lecture_notes, tables
+
+    def _emit_section_slides(self, section):
+        references = section.get("references", [])
+        section_title = strip_leading_number(section["title"])
+        merged_body, lecture_notes, tables = self._partition_section_content(section)
+
+        if self.collapse_sections:
+            if merged_body:
+                notes = list(section.get("notes", [])) + lecture_notes
+                self._add_slide(
+                    "content",
+                    section_title,
+                    merged_body,
+                    notes=notes,
+                    references=references,
+                )
+            for table_data in tables:
+                notes_text = None
+                notes = list(section.get("notes", [])) + lecture_notes
+                if notes or references:
+                    notes_parts = list(notes) if notes else []
+                    if references:
+                        notes_parts.append(self._format_references(references))
+                    notes_text = "\n".join(notes_parts)
+                if hasattr(self.template_reader, "add_table_slide"):
+                    self.template_reader.add_table_slide(
+                        section_title,
+                        table_data,
+                        notes_text=notes_text,
+                    )
+                else:
+                    table_content = self._format_table_for_slide(table_data)
+                    self._add_slide(
+                        "content",
+                        section_title,
+                        table_content,
+                        notes=notes,
+                        references=references,
+                    )
+            return
+
+        for content_item in section["content"]:
+            if content_item["type"] == "table":
+                notes_text = None
+                notes = section.get("notes", [])
+                if notes or references:
+                    notes_parts = list(notes) if notes else []
+                    if references:
+                        notes_parts.append(self._format_references(references))
+                    notes_text = "\n".join(notes_parts)
+                if hasattr(self.template_reader, "add_table_slide"):
+                    self.template_reader.add_table_slide(
+                        section["title"],
+                        content_item["data"],
+                        notes_text=notes_text,
+                    )
+                else:
+                    table_content = self._format_table_for_slide(content_item["data"])
+                    self._add_slide(
+                        "content",
+                        section["title"],
+                        table_content,
+                        notes=notes,
+                        references=references,
+                    )
+            elif content_item["type"] == "list":
+                list_content, item_notes = split_lecture_slide("\n".join(content_item["data"]))
+                notes = list(section.get("notes", [])) + item_notes
+                self._add_slide(
+                    "content",
+                    section["title"],
+                    list_content,
+                    notes=notes,
+                    references=references,
+                )
+            else:
+                text_content, item_notes = split_lecture_slide(content_item["data"])
+                notes = list(section.get("notes", [])) + item_notes
+                self._add_slide(
+                    "content",
+                    section["title"],
+                    text_content,
+                    notes=notes,
+                    references=references,
+                )
+
     def generate_ppt(self):
         # Title Slide
         self._add_slide("title", self.title, self.subtitle)
@@ -132,52 +239,7 @@ class DetailedPPTGenerator:
                 references=section.get("references", []),
             )
 
-            # Process content based on type
-            for content_item in section["content"]:
-                if content_item["type"] == "table":
-                    notes_text = None
-                    notes = section.get("notes", [])
-                    references = section.get("references", [])
-                    if notes or references:
-                        notes_parts = list(notes) if notes else []
-                        if references:
-                            notes_parts.append(self._format_references(references))
-                        notes_text = "\n".join(notes_parts)
-                    if hasattr(self.template_reader, "add_table_slide"):
-                        self.template_reader.add_table_slide(
-                            section["title"],
-                            content_item["data"],
-                            notes_text=notes_text,
-                        )
-                    else:
-                        table_content = self._format_table_for_slide(content_item["data"])
-                        self._add_slide(
-                            "content",
-                            section["title"],
-                            table_content,
-                            notes=notes,
-                            references=references,
-                        )
-                elif content_item["type"] == "list":
-                    list_content, lecture_notes = split_lecture_slide("\n".join(content_item["data"]))
-                    notes = list(section.get("notes", [])) + lecture_notes
-                    self._add_slide(
-                        "content",
-                        section["title"],
-                        list_content,
-                        notes=notes,
-                        references=section.get("references", [])
-                    )
-                else:  # text content
-                    text_content, lecture_notes = split_lecture_slide(content_item["data"])
-                    notes = list(section.get("notes", [])) + lecture_notes
-                    self._add_slide(
-                        "content",
-                        section["title"],
-                        text_content,
-                        notes=notes,
-                        references=section.get("references", [])
-                    )
+            self._emit_section_slides(section)
 
         # Save the presentation
         if not os.path.exists(self.output_dir):

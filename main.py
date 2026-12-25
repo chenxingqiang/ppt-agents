@@ -324,7 +324,9 @@ def generate_ppt_from_markdown(
     output_dir: str,
     template_path: Optional[str] = "templates/modern_template.pptx",
     mode: str = "simple",
-    clean_existing: bool = False
+    clean_existing: bool = False,
+    jobs: int = 1,
+    collapse_sections: bool = False,
 ) -> Dict:
     """
     Generate PPT files from markdown files in a directory or a single file.
@@ -335,6 +337,8 @@ def generate_ppt_from_markdown(
         template_path: Path to the PowerPoint template
         mode: Generation mode ('simple' or 'detailed')
         clean_existing: Whether to clean existing PPT files first
+        jobs: Worker processes for directory batch generation (1 keeps the serial baseline)
+        collapse_sections: Merge each detailed-mode section into fewer content slides
         
     Returns:
         Dictionary with processing statistics
@@ -361,52 +365,56 @@ def generate_ppt_from_markdown(
         return stats
     
     logger.info(f"Found {len(md_files)} markdown files")
-    
-    for md_file in md_files:
-        try:
-            logger.info(f"Processing: {md_file}")
 
-            with open(md_file, 'r', encoding='utf-8') as handle:
-                if not handle.read().strip():
-                    logger.error(f"Skipping empty markdown file: {md_file}")
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from src.batch_generate import generate_one_markdown_file, generate_one_markdown_file_picklable
+
+    worker_count = max(1, jobs)
+    if worker_count == 1:
+        for md_file in md_files:
+            logger.info(f"Processing: {md_file}")
+            ok, output_file, error = generate_one_markdown_file(
+                md_file,
+                output_dir,
+                template_path,
+                mode=mode,
+                collapse_sections=collapse_sections,
+            )
+            if not ok:
+                logger.error(f"Failed {md_file}: {error}")
+                stats['failed'] += 1
+                stats['failed_files'].append(md_file)
+                continue
+            from pptx import Presentation
+            slide_count = len(Presentation(output_file).slides)
+            logger.info(f"Generated: {output_file} ({slide_count} slides)")
+            stats['successful'] += 1
+    else:
+        logger.info(f"Using {worker_count} worker processes")
+        task_args = [
+            (md_file, output_dir, template_path, mode, collapse_sections)
+            for md_file in md_files
+        ]
+        with ProcessPoolExecutor(max_workers=worker_count) as pool:
+            future_map = {
+                pool.submit(generate_one_markdown_file_picklable, args): args[0]
+                for args in task_args
+            }
+            for future in as_completed(future_map):
+                md_file = future_map[future]
+                try:
+                    ok, output_file, error = future.result()
+                except Exception as exc:
+                    ok, output_file, error = False, "", str(exc)
+                if not ok:
+                    logger.error(f"Failed {md_file}: {error}")
                     stats['failed'] += 1
                     stats['failed_files'].append(md_file)
                     continue
-            
-            base_name = os.path.splitext(os.path.basename(md_file))[0]
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            title = extract_title_from_markdown(md_file)
-            output_file = os.path.join(output_dir, f"{timestamp}-{base_name}-{title.replace(' ', '')}.pptx")
-            
-            if mode == "detailed":
-                from src.ppt_gen import MarkdownReader, PPTTemplateReader, DetailedPPTGenerator
-                template_reader = PPTTemplateReader(template_path)
-                markdown_reader = MarkdownReader(md_file)
-                generator = DetailedPPTGenerator(template_reader, markdown_reader, output_dir)
-                output_file = generator.generate_ppt()
-            else:
-                from src.ppt_generator import PPTGenerator
-                generator = PPTGenerator(template_path)
-                generator.process_markdown_file(md_file, output_file)
-            
-            if os.path.exists(output_file) and os.path.getsize(output_file) > 0:
                 from pptx import Presentation
                 slide_count = len(Presentation(output_file).slides)
-                if slide_count == 0:
-                    logger.error(f"Generated empty presentation for {md_file}")
-                    stats['failed'] += 1
-                    stats['failed_files'].append(md_file)
-                else:
-                    logger.info(f"Generated: {output_file} ({slide_count} slides)")
-                    stats['successful'] += 1
-            else:
-                stats['failed'] += 1
-                stats['failed_files'].append(md_file)
-                
-        except Exception as e:
-            logger.error(f"Error processing {md_file}: {e}")
-            stats['failed'] += 1
-            stats['failed_files'].append(md_file)
+                logger.info(f"Generated: {output_file} ({slide_count} slides)")
+                stats['successful'] += 1
     
     # Summary
     logger.info(f"\n{'='*50}")
@@ -503,6 +511,12 @@ Examples:
     gen_parser.add_argument('-t', '--template', default='templates/modern_template.pptx', help='Template path')
     gen_parser.add_argument('-m', '--mode', choices=['simple', 'detailed'], default='simple', help='Generation mode')
     gen_parser.add_argument('-c', '--clean', action='store_true', help='Clean existing PPT files first')
+    gen_parser.add_argument('-j', '--jobs', type=int, default=1, help='Parallel workers for directory batch generation')
+    gen_parser.add_argument(
+        '--collapse-sections',
+        action='store_true',
+        help='In detailed mode, merge blocks inside each section into fewer content slides',
+    )
 
     handout_parser = subparsers.add_parser('handout', help='Export instructor notes from markdown slides')
     handout_parser.add_argument('-i', '--input', required=True, help='Input markdown file or directory')
@@ -567,12 +581,21 @@ def main():
                 logger.info("Using built-in default layouts...")
                 args.template = None
         
+        if args.collapse_sections and args.mode != "detailed":
+            logger.error("--collapse-sections only applies to --mode detailed")
+            return 1
+        if args.jobs < 1:
+            logger.error("--jobs must be at least 1")
+            return 1
+
         stats = generate_ppt_from_markdown(
             input_dir=args.input,
             output_dir=args.output,
             template_path=args.template,
             mode=args.mode,
-            clean_existing=args.clean
+            clean_existing=args.clean,
+            jobs=args.jobs,
+            collapse_sections=args.collapse_sections,
         )
         return 0 if stats['failed'] == 0 else 1
 

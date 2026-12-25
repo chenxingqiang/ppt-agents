@@ -93,6 +93,8 @@ usage: ppt-agents [-h] {generate,handout,template,check} ...
 | `-t, --template` | Optional template path |
 | `-m, --mode` | `simple` (default) or `detailed` |
 | `-c, --clean` | Delete existing PPTX files in the output directory first |
+| `-j, --jobs` | Parallel workers for directory batch generation (default `1`) |
+| `--collapse-sections` | Detailed mode only: merge blocks inside each section |
 
 ### Handout options
 
