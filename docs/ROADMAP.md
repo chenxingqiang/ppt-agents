@@ -1,0 +1,24 @@
+# Roadmap
+
+This roadmap follows the current evidence: the converter now produces editable decks from the in-repo Markdown, and the next value is reliability plus a narrower product surface.
+
+## Now
+
+- Keep the Markdown → PPTX path green in CI
+- Treat empty or slide-less outputs as failures
+- Document actual capabilities, not aspirational agent features
+
+## Next
+
+1. Add image embedding for local files referenced from Markdown
+2. Collapse detailed-mode output so one section becomes one or two slides instead of one slide per paragraph
+3. Unify simple and detailed modes on one parser and one layout mapper
+4. Package the CLI (`pip install`) so users do not need to clone the repo
+
+## Later, only with evidence of demand
+
+- Optional LLM rewrite of lecture outlines into slide copy
+- Chart generation from tables
+- Plugin layouts
+
+Do not add distributed services, multi-tenant hosting, or a plugin framework until the local converter is the tool people actually run.

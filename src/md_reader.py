@@ -7,9 +7,34 @@ This module provides the MarkdownReader class which handles:
 - Processing links and formatting
 """
 
+import re
+
 import markdown
 from bs4 import BeautifulSoup
 from typing import List, Dict, Optional, Any
+
+
+TABLE_LINE_RE = re.compile(r"^\s*\|.+\|\s*$")
+
+
+def ensure_markdown_table_breaks(markdown_text: str) -> str:
+    """Insert a blank line before a table when the previous line is non-empty.
+
+    Python-Markdown only recognizes tables when they are separated from the
+    preceding paragraph. Several in-repo lecture and BP files omit that break.
+    """
+    lines = markdown_text.split("\n")
+    normalized = []
+    for line in lines:
+        if (
+            TABLE_LINE_RE.match(line)
+            and normalized
+            and normalized[-1].strip()
+            and not TABLE_LINE_RE.match(normalized[-1])
+        ):
+            normalized.append("")
+        normalized.append(line)
+    return "\n".join(normalized)
 
 
 class MarkdownReader:
@@ -19,9 +44,10 @@ class MarkdownReader:
         self.ref_counter = 1  # Counter for reference numbering
         with open(markdown_path, "r", encoding="utf-8") as file:
             self.md_content = file.read()
+        normalized = ensure_markdown_table_breaks(self.md_content)
         # Enable table extension and other useful extensions
         self.html_content = markdown.markdown(
-            self.md_content,
+            normalized,
             extensions=[
                 'tables',
                 'footnotes',
@@ -124,7 +150,10 @@ class MarkdownReader:
 
     def get_title(self):
         title = self.soup.find("h1")
-        return title.text if title else ""
+        if title:
+            return title.text
+        fallback = self.soup.find(["h2", "h3"])
+        return fallback.text if fallback else ""
 
     def get_subtitle(self):
         subtitle = self.soup.find("h2")
@@ -137,7 +166,7 @@ class MarkdownReader:
         current_content = []
         current_references = []
 
-        for elem in self.soup.find_all(["h1", "h2", "h3", "p", "ul", "table"]):
+        for elem in self.soup.find_all(["h1", "h2", "h3", "p", "ul", "ol", "table", "pre"]):
             if elem.name in ["h1", "h2", "h3"]:
                 # Save previous section if it exists
                 if current_section:
@@ -170,10 +199,12 @@ class MarkdownReader:
                             "type": "text",
                             "data": text
                         })
-            elif elem.name == "ul":
-                # Process list items
-                items = [self._process_paragraph(li) for li in elem.find_all("li")]
-                items = [item for item in items if item]  # Remove empty items
+            elif elem.name in ("ul", "ol"):
+                # Skip nested lists; they are already represented by the parent item text.
+                if elem.find_parent(["ul", "ol"]):
+                    continue
+                items = [self._process_paragraph(li) for li in elem.find_all("li", recursive=False)]
+                items = [item for item in items if item]
                 if items:
                     current_content.append({
                         "type": "list",
@@ -186,6 +217,13 @@ class MarkdownReader:
                     current_content.append({
                         "type": "table",
                         "data": table_data
+                    })
+            elif elem.name == "pre":
+                code_text = elem.get_text("\n").strip()
+                if code_text:
+                    current_content.append({
+                        "type": "text",
+                        "data": code_text
                     })
 
         # Add the last section

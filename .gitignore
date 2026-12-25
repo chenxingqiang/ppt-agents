@@ -41,6 +41,13 @@ ENV/
 .DS_Store
 
 # Output directories
+*-ppt/
+output/
+
+# Test and tooling
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Logs
 *.log 

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+      - name: Compile sources
+        run: python -m compileall -q main.py src
+      - name: Run tests
+        run: pytest -q
+      - name: CLI smoke test
+        run: |
+          python main.py check
+          python main.py generate -i examples -o /tmp/ppt-agents-example
+          python - <<'PY'
+          from pathlib import Path
+          from pptx import Presentation
+          files = list(Path("/tmp/ppt-agents-example").glob("*.pptx"))
+          assert files, "CLI did not generate a pptx"
+          prs = Presentation(str(files[0]))
+          assert len(prs.slides) >= 4
+          print(f"generated {files[0].name} with {len(prs.slides)} slides")
+          PY

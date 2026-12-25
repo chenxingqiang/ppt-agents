@@ -118,15 +118,29 @@ class DetailedPPTGenerator:
             # Process content based on type
             for content_item in section["content"]:
                 if content_item["type"] == "table":
-                    # Format table for slide
-                    table_content = self._format_table_for_slide(content_item["data"])
-                    self._add_slide(
-                        "content",
-                        section["title"],
-                        table_content,
-                        notes=section.get("notes", []),
-                        references=section.get("references", [])
-                    )
+                    notes_text = None
+                    notes = section.get("notes", [])
+                    references = section.get("references", [])
+                    if notes or references:
+                        notes_parts = list(notes) if notes else []
+                        if references:
+                            notes_parts.append(self._format_references(references))
+                        notes_text = "\n".join(notes_parts)
+                    if hasattr(self.template_reader, "add_table_slide"):
+                        self.template_reader.add_table_slide(
+                            section["title"],
+                            content_item["data"],
+                            notes_text=notes_text,
+                        )
+                    else:
+                        table_content = self._format_table_for_slide(content_item["data"])
+                        self._add_slide(
+                            "content",
+                            section["title"],
+                            table_content,
+                            notes=notes,
+                            references=references,
+                        )
                 elif content_item["type"] == "list":
                     # Format list items
                     list_content = "\n".join(content_item["data"])
