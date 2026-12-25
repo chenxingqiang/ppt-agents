@@ -16,6 +16,8 @@ from typing import Dict, List, Tuple, Optional
 import os
 import re
 
+from src.lecture_outline import normalize_lecture_outline
+
 
 TABLE_LINE_RE = re.compile(r"^\s*\|.+\|\s*$")
 TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
@@ -486,11 +488,13 @@ class PPTGenerator:
         with open(markdown_path, 'r', encoding='utf-8') as f:
             content = f.read()
 
-        slides_content = self._split_into_slides(content)
+        slides_content = self._split_into_slides(normalize_lecture_outline(content))
 
-        for i, slide_content in enumerate(slides_content):
+        is_first = True
+        for slide_content in slides_content:
             if slide_content.strip():
-                self.create_slide(slide_content.strip(), is_first=(i == 0))
+                self.create_slide(slide_content.strip(), is_first=is_first)
+                is_first = False
 
         output_dir = os.path.dirname(output_path)
         if output_dir:

@@ -133,7 +133,18 @@ def test_single_trailing_rule_does_not_collapse_heading_deck(tmp_path):
     output = tmp_path / "lecture.pptx"
     PPTGenerator().process_markdown_file(str(markdown_path), str(output))
     prs = Presentation(str(output))
-    assert len(prs.slides) >= 4
+    slides = list(prs.slides)
+    assert len(slides) >= 3
+    assert slides[0].slide_layout.name == "Title Slide"
+    blob = " ".join(
+        shape.text_frame.text
+        for slide in slides
+        for shape in slide.shapes
+        if shape.has_text_frame
+    )
+    assert "Topic" in blob
+    assert "Agenda" in blob
+    assert "Details" in blob
 
 
 def test_notes_block_is_kept_out_of_slide_body(tmp_path):

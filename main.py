@@ -292,15 +292,21 @@ def generate_all_templates(output_dir: str = "templates") -> List[str]:
 
 def extract_title_from_markdown(file_path: str) -> str:
     """Extract the title from a markdown file."""
+    first_heading = ""
+    h1_title = ""
     with open(file_path, 'r', encoding='utf-8') as f:
         for raw_line in f:
             line = raw_line.strip()
             if not line:
                 continue
-            title = line.lstrip('#').strip().replace(':', '-').replace('/', '-')
-            title = title.replace('*', '')
-            return title
-    return ""
+            if not first_heading:
+                first_heading = line.lstrip('#').strip().replace(':', '-').replace('/', '-')
+                first_heading = first_heading.replace('*', '')
+            if line.startswith('# ') and not line.startswith('## '):
+                h1_title = line[2:].strip().replace(':', '-').replace('/', '-')
+                h1_title = h1_title.replace('*', '')
+                break
+    return h1_title or first_heading
 
 
 def generate_ppt_from_markdown(
@@ -347,6 +353,13 @@ def generate_ppt_from_markdown(
     for md_file in md_files:
         try:
             logger.info(f"Processing: {md_file}")
+
+            with open(md_file, 'r', encoding='utf-8') as handle:
+                if not handle.read().strip():
+                    logger.error(f"Skipping empty markdown file: {md_file}")
+                    stats['failed'] += 1
+                    stats['failed_files'].append(md_file)
+                    continue
             
             base_name = os.path.splitext(os.path.basename(md_file))[0]
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
