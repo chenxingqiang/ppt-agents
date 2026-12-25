@@ -1,0 +1,832 @@
+{
+  "generated_at": "2026-12-25T04:02:00.908216+00:00",
+  "summary": {
+    "total_non_fork": 163,
+    "delete_candidate": 29,
+    "archive_candidate": 0,
+    "review_candidate": 6,
+    "explicit_keep_protected": 128
+  },
+  "delete_candidate": [
+    {
+      "repo": "chenxingqiang/Biomarker_finder",
+      "name": "Biomarker_finder",
+      "pushed_at": "2016-12-26",
+      "created_at": "2016-12-26",
+      "days_since_push": 3650,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 0,
+      "language": null,
+      "archived": false,
+      "description": "A Multi-language project focusing on Biomarker finder",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/Parallel_LSTM_Forecast",
+      "name": "Parallel_LSTM_Forecast",
+      "pushed_at": "2017-10-12",
+      "created_at": "2017-10-12",
+      "days_since_push": 3360,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 0,
+      "language": null,
+      "archived": false,
+      "description": "A Multi-language project focusing on Parallel LSTM Forecast",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/facenet_face_clustering",
+      "name": "facenet_face_clustering",
+      "pushed_at": "2017-10-14",
+      "created_at": "2017-10-14",
+      "days_since_push": 3358,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 115178,
+      "language": "Python",
+      "archived": false,
+      "description": "this project is going to using the facenet model and its' triploss for faces clustering.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars",
+          "legacy_learning_scratch"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/sen_nowcasting",
+      "name": "sen_nowcasting",
+      "pushed_at": "2018-11-19",
+      "created_at": "2018-11-19",
+      "days_since_push": 2957,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 0,
+      "language": null,
+      "archived": false,
+      "description": "A Multi-language project focusing on sen nowcasting",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/QM-MM-awesome-paper",
+      "name": "QM-MM-awesome-paper",
+      "pushed_at": "2019-04-02",
+      "created_at": "2019-04-02",
+      "days_since_push": 2823,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 16175,
+      "language": "Python",
+      "archived": false,
+      "description": "drug design; molecular dynamics; focusing on QM-MM-awesome-paper, References.",
+      "domain": "aidd",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/personal-intro-template",
+      "name": "personal-intro-template",
+      "pushed_at": "2019-04-08",
+      "created_at": "2018-05-02",
+      "days_since_push": 2817,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 154197,
+      "language": "HTML",
+      "archived": false,
+      "description": "personal web focusing on Jekyll Themes, Welcome to GitHub Pages, Header 2, Header 3, Header 1.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/DQN-benchmark",
+      "name": "DQN-benchmark",
+      "pushed_at": "2019-06-21",
+      "created_at": "2020-02-09",
+      "days_since_push": 2743,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 78864,
+      "language": null,
+      "archived": false,
+      "description": "Pytorch realize DQN,Duel DQN and Double DQN focusing on train with shell, How to use my code, train with python, Requirements, Trained models.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/multi_info_segmentation_remotely-sensed_image-",
+      "name": "multi_info_segmentation_remotely-sensed_image-",
+      "pushed_at": "2019-09-14",
+      "created_at": "2019-09-14",
+      "days_since_push": 2658,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 4799,
+      "language": "Jupyter Notebook",
+      "archived": false,
+      "description": "A Jupyter Notebook, Python project focusing on Environment, Usage, References, Introduction, Rulsif abrupt change detection.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/Deepfm",
+      "name": "Deepfm",
+      "pushed_at": "2019-12-16",
+      "created_at": "2020-01-07",
+      "days_since_push": 2565,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 16378,
+      "language": null,
+      "archived": false,
+      "description": "A Python, Tcl, PowerShell project focusing on Deepfm, DeepCTR, Models List, DisscussionGroup.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/starter-academic",
+      "name": "starter-academic",
+      "pushed_at": "2020-10-13",
+      "created_at": "2020-10-13",
+      "days_since_push": 2263,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 5178,
+      "language": "Jupyter Notebook",
+      "archived": false,
+      "description": "<p align=\"center\"><a href=\"https://wowchemy.com\" target=\"_blank\" rel=\"noopener\"><img src=\"https://wowchemy.com/img/logo_200px.png\" alt=\"Wowchemy Websi | Keyword",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/Tutorial-ECML-PKDD-2020",
+      "name": "Tutorial-ECML-PKDD-2020",
+      "pushed_at": "2020-12-25",
+      "created_at": "2020-12-25",
+      "days_since_push": 2190,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 8,
+      "language": null,
+      "archived": false,
+      "description": "https://www.aminer.cn/grla_ecmlpkdd2020 focusing on Tutorial-ECML-PKDD-2020, Part 2 Network Embeddings [Slides], 3.3 Large-Scale GNN Applications, Tutorial Outl",
+      "domain": "content",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/Practical-Recommender-Models",
+      "name": "Practical-Recommender-Models",
+      "pushed_at": "2020-12-26",
+      "created_at": "2020-12-25",
+      "days_since_push": 2189,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 18,
+      "language": null,
+      "archived": false,
+      "description": "Practical recommender models with tensorflow  focusing on 代码：https://github.com/zyli93/InterHAt, Practical-Recommender-Models, 论文：http://t.cn/A6LTtCsS, UserMode",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/ML-Density-Ratio-Estimation",
+      "name": "ML-Density-Ratio-Estimation",
+      "pushed_at": "2021-01-07",
+      "created_at": "2021-01-05",
+      "days_since_push": 2177,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 3719,
+      "language": "Python",
+      "archived": false,
+      "description": "ML-Density-Ratio-Estimation focusing on Applications, Fundamentals, OUTLOOK.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/paddle-paper-reproduct-season-2",
+      "name": "paddle-paper-reproduct-season-2",
+      "pushed_at": "2021-05-11",
+      "created_at": "2021-05-11",
+      "days_since_push": 2054,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 5,
+      "language": null,
+      "archived": false,
+      "description": "A paddle-paper-reproduct-season-2 project focusing on paddle-paper-reproduct-season-2.",
+      "domain": "curation",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/LeetCode-Cpp",
+      "name": "LeetCode-Cpp",
+      "pushed_at": "2021-08-13",
+      "created_at": "2021-05-10",
+      "days_since_push": 1960,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 1824,
+      "language": "C++",
+      "archived": false,
+      "description": "LeeCode solution with C++ focusing on Tree, LeetCode Problems, Stack, Two Pointers, Dynamic Programming.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars",
+          "legacy_learning_scratch"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/RecSys-CTR-Model-2020",
+      "name": "RecSys-CTR-Model-2020",
+      "pushed_at": "2021-08-27",
+      "created_at": "2021-08-25",
+      "days_since_push": 1945,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 89,
+      "language": "Python",
+      "archived": false,
+      "description": "A Python project focusing on KFAtt-freq, MARN, CSCNN, IncCTR, UBR4CTR.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/runtime-model-insight-docs",
+      "name": "runtime-model-insight-docs",
+      "pushed_at": "2022-12-05",
+      "created_at": "2022-12-05",
+      "days_since_push": 1480,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 13,
+      "language": "Python",
+      "archived": false,
+      "description": "A Python project focusing on runtime model insight docs",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/secret-sklearn",
+      "name": "secret-sklearn",
+      "pushed_at": "2023-02-23",
+      "created_at": "2022-10-28",
+      "days_since_push": 1400,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 1,
+      "size_kb": 8489,
+      "language": "Python",
+      "archived": false,
+      "description": "Based on secretflow we create the a secret version of scikit-learn algorithms packages. focusing on SecretFlow, 为什么是 SecretFlow.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/Qbit-Scientist-Docsy",
+      "name": "Qbit-Scientist-Docsy",
+      "pushed_at": "2023-03-02",
+      "created_at": "2022-03-25",
+      "days_since_push": 1393,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 2,
+      "size_kb": 1044,
+      "language": "HTML",
+      "archived": false,
+      "description": "A HTML, Shell, SCSS project focusing on Using the Docsy Example Project as a template, Docsy Example, Cleanup, Running a container locally, Running the website ",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "docsy_or_wiki_shell",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/rlhf-sklearn",
+      "name": "rlhf-sklearn",
+      "pushed_at": "2023-05-10",
+      "created_at": "2023-05-10",
+      "days_since_push": 1325,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 58646,
+      "language": "Python",
+      "archived": false,
+      "description": "A Python, Cython, C++ project.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/rlhf-scikit-learn",
+      "name": "rlhf-scikit-learn",
+      "pushed_at": "2023-05-10",
+      "created_at": "2023-05-10",
+      "days_since_push": 1324,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 63230,
+      "language": "Python",
+      "archived": false,
+      "description": "A Python, Cython, C++ project.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/github-auto-scripts",
+      "name": "github-auto-scripts",
+      "pushed_at": "2023-07-17",
+      "created_at": "2023-07-16",
+      "days_since_push": 1257,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 15,
+      "language": "Python",
+      "archived": false,
+      "description": "contains a collection of Python scripts for automating common tasks on GitHub using the GitHub REST API.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "stale_2y_zero_stars_tiny",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/Drug-Matrix-Docsy",
+      "name": "Drug-Matrix-Docsy",
+      "pushed_at": "2023-12-06",
+      "created_at": "2022-03-25",
+      "days_since_push": 1114,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 1,
+      "size_kb": 889,
+      "language": "HTML",
+      "archived": false,
+      "description": "A HTML, Shell, SCSS project focusing on Using the Docsy Example Project as a template, Docsy Example, Cleanup, Running a container locally, Running the website ",
+      "domain": "aidd",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "docsy_or_wiki_shell",
+          "stale_3y_zero_stars"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/llm-lectures",
+      "name": "llm-lectures",
+      "pushed_at": "2025-02-26",
+      "created_at": "2024-08-05",
+      "days_since_push": 666,
+      "stars": 2,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 1177,
+      "language": "Python",
+      "archived": false,
+      "description": "# llm-lectures | Keywords: llm lectures, lectures, llm focusing on llm-lectures.",
+      "domain": "content",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "high",
+        "reasons": [
+          "superseded_by:ppt-agents"
+        ],
+        "risk": "medium"
+      }
+    },
+    {
+      "repo": "chenxingqiang/cot-kg-ids",
+      "name": "cot-kg-ids",
+      "pushed_at": "2025-02-26",
+      "created_at": "2024-10-01",
+      "days_since_push": 666,
+      "stars": 1,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 0,
+      "language": null,
+      "archived": false,
+      "description": "A cot-kg-ids project.",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "high",
+        "reasons": [
+          "duplicate_of:CoTKG-IDS"
+        ],
+        "risk": "medium"
+      }
+    },
+    {
+      "repo": "chenxingqiang/agentisa",
+      "name": "agentisa",
+      "pushed_at": "2025-02-26",
+      "created_at": "2024-11-06",
+      "days_since_push": 666,
+      "stars": 1,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 0,
+      "language": null,
+      "archived": false,
+      "description": "A Multi-language project focusing on agentisa",
+      "domain": "agent_infra",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "high",
+        "reasons": [
+          "superseded_by:ppt-agents"
+        ],
+        "risk": "medium"
+      }
+    },
+    {
+      "repo": "chenxingqiang/boltz-service.repo-wiki",
+      "name": "boltz-service.repo-wiki",
+      "pushed_at": "2025-02-26",
+      "created_at": "2024-11-21",
+      "days_since_push": 666,
+      "stars": 1,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 1362,
+      "language": "TypeScript",
+      "archived": false,
+      "description": "A TypeScript, MDX, CSS project.",
+      "domain": "aidd",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "medium",
+        "reasons": [
+          "docsy_or_wiki_shell"
+        ],
+        "risk": "medium"
+      }
+    },
+    {
+      "repo": "chenxingqiang/kstars.lims",
+      "name": "kstars.lims",
+      "pushed_at": "2025-03-06",
+      "created_at": "2025-03-06",
+      "days_since_push": 658,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 0,
+      "language": null,
+      "archived": false,
+      "description": "A Multi-language project focusing on kstars.lims",
+      "domain": "other",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "high",
+        "reasons": [
+          "duplicate_of:kstars-lims"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/iechor-ppt",
+      "name": "iechor-ppt",
+      "pushed_at": "2025-09-24",
+      "created_at": "2025-09-24",
+      "days_since_push": 456,
+      "stars": 1,
+      "forks": 1,
+      "open_issues": 0,
+      "size_kb": 8126,
+      "language": "TypeScript",
+      "archived": false,
+      "description": "AI-powered presentation generator with Echo technology",
+      "domain": "content",
+      "recommendation": {
+        "action": "delete_candidate",
+        "confidence": "high",
+        "reasons": [
+          "superseded_by:ppt-agents"
+        ],
+        "risk": "medium"
+      }
+    }
+  ],
+  "review_candidate": [
+    {
+      "repo": "chenxingqiang/Awesome_NeoAg_Paper",
+      "name": "Awesome_NeoAg_Paper",
+      "pushed_at": "2020-03-02",
+      "created_at": "2020-02-28",
+      "days_since_push": 2489,
+      "stars": 1,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 1,
+      "language": null,
+      "archived": false,
+      "description": "We collect the Immune new antigen paper and  algorithms in this fields  focusing on 使用计算机预测新抗原的一般流程, in silico 计算机 预测的软件, 预测新抗原的一般流程介绍, 新抗原的含义, 新抗原算法相关文献.",
+      "domain": "curation",
+      "recommendation": {
+        "action": "review_candidate",
+        "confidence": "low",
+        "reasons": [
+          "low_traction_curation_repo"
+        ],
+        "risk": "medium"
+      }
+    },
+    {
+      "repo": "chenxingqiang/enterprise-iechor",
+      "name": "enterprise-iechor",
+      "pushed_at": "2024-05-17",
+      "created_at": "2024-05-16",
+      "days_since_push": 951,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 16192,
+      "language": "TypeScript",
+      "archived": false,
+      "description": "A TypeScript, Python, MDX project focusing on License, Staying ahead, Security disclosure, Next steps, Using iEchor.",
+      "domain": "other",
+      "recommendation": {
+        "action": "review_candidate",
+        "confidence": "low",
+        "reasons": [
+          "stale_iechor_shell"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/os-face-detection",
+      "name": "os-face-detection",
+      "pushed_at": "2025-05-08",
+      "created_at": "2025-04-22",
+      "days_since_push": 596,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 332813,
+      "language": "Python",
+      "archived": false,
+      "description": "",
+      "domain": "other",
+      "recommendation": {
+        "action": "review_candidate",
+        "confidence": "low",
+        "reasons": [
+          "empty_description_inactive"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/QuartileGRPO",
+      "name": "QuartileGRPO",
+      "pushed_at": "2025-10-27",
+      "created_at": "2025-03-03",
+      "days_since_push": 423,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 0,
+      "size_kb": 25109,
+      "language": "Python",
+      "archived": false,
+      "description": "",
+      "domain": "other",
+      "recommendation": {
+        "action": "review_candidate",
+        "confidence": "low",
+        "reasons": [
+          "empty_description_inactive"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/protein-agent-saas",
+      "name": "protein-agent-saas",
+      "pushed_at": "2025-11-27",
+      "created_at": "2025-06-17",
+      "days_since_push": 392,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 2,
+      "size_kb": 4469,
+      "language": "TypeScript",
+      "archived": false,
+      "description": "",
+      "domain": "aidd",
+      "recommendation": {
+        "action": "review_candidate",
+        "confidence": "low",
+        "reasons": [
+          "empty_description_inactive"
+        ],
+        "risk": "low"
+      }
+    },
+    {
+      "repo": "chenxingqiang/DeepMicroPath-frontend",
+      "name": "DeepMicroPath-frontend",
+      "pushed_at": "2025-12-13",
+      "created_at": "2025-10-31",
+      "days_since_push": 376,
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 5,
+      "size_kb": 21656,
+      "language": "TypeScript",
+      "archived": false,
+      "description": "",
+      "domain": "other",
+      "recommendation": {
+        "action": "review_candidate",
+        "confidence": "low",
+        "reasons": [
+          "empty_description_inactive"
+        ],
+        "risk": "low"
+      }
+    }
+  ]
+}
