@@ -15,6 +15,7 @@ The current implementation is a deterministic Markdown-to-PPTX generator. It doe
 - Rewrite lecture outlines so the topic `#` heading becomes the title slide, with the stage name as subtitle
 - Keep lecture talking points on the slide and move briefs, references, and figure captions into speaker notes
 - Export instructor handouts that keep slide talking points and speaker notes in one Markdown file
+- Build a **Lecture Kit** in one command: editable deck + handout + quality report (`python main.py kit`)
 
 ## Installation
 
@@ -32,6 +33,8 @@ pip install -r requirements.txt
 python main.py check
 python main.py generate -i examples/quickstart.md -o output
 python main.py handout -i llm-lecture-md/1.md -o output/handouts
+python main.py kit -i llm-lecture-md/1.md -o output/lecture-kit-demo
+./examples/lecture-kit/run-demo.sh
 ```
 
 The generate command writes an editable deck to `output/`. The handout command writes a Markdown teaching script with slide points and speaker notes.
@@ -74,13 +77,14 @@ These commands write preview `.pptx` files. They are optional. Generation itself
 ## CLI
 
 ```
-usage: ppt-agents [-h] {generate,handout,template,check} ...
+usage: ppt-agents [-h] {generate,handout,kit,template,check} ...
 ```
 
 | Command | Purpose |
 |---------|---------|
 | `generate` | Convert a Markdown file or directory to PPTX |
 | `handout` | Export slide talking points and speaker notes as Markdown |
+| `kit` | One-shot Lecture Kit: PPTX + handout + `*-kit-report.json` |
 | `template` | Write theme preview PPTX files |
 | `check` | Verify runtime dependencies |
 

@@ -5,6 +5,7 @@ PPT Agents - Unified CLI for generating PowerPoint presentations from markdown f
 Usage:
     python main.py generate --input <file-or-dir> --output <dir> [--template <path>]
     python main.py handout --input <file-or-dir> --output <dir>
+    python main.py kit --input <file.md> --output <dir>
     python main.py template --theme <name> --output <path>
     python main.py template --all
     python main.py check
@@ -480,6 +481,42 @@ def generate_handouts(input_path: str, output_dir: str, clean_existing: bool = F
     return stats
 
 
+def generate_lecture_kit(
+    input_path: str,
+    output_dir: str,
+    template_path: Optional[str] = None,
+) -> Dict:
+    """Build editable PPTX, instructor handout, and kit-report.json."""
+    from src.lecture_kit import build_lecture_kit
+
+    stats = {"total": 0, "successful": 0, "failed": 0, "failed_files": [], "reports": []}
+    os.makedirs(output_dir, exist_ok=True)
+    md_files = collect_markdown_files(input_path)
+    stats["total"] = len(md_files)
+    if not md_files:
+        logger.error(f"No markdown files found in {input_path}")
+        stats["failed"] = 1
+        stats["failed_files"].append(input_path)
+        return stats
+
+    for md_file in md_files:
+        try:
+            logger.info(f"Lecture kit: {md_file}")
+            report = build_lecture_kit(md_file, output_dir, template_path=template_path)
+            stats["successful"] += 1
+            stats["reports"].append(report.to_dict())
+            logger.info(
+                f"Kit complete: score={report.quality_score} "
+                f"parity={report.title_parity_ratio} "
+                f"pptx={os.path.basename(report.pptx_path)}"
+            )
+        except Exception as exc:
+            logger.error(f"Lecture kit failed for {md_file}: {exc}")
+            stats["failed"] += 1
+            stats["failed_files"].append(md_file)
+    return stats
+
+
 # =============================================================================
 # CLI Interface
 # =============================================================================
@@ -496,6 +533,7 @@ Examples:
   %(prog)s generate -i iechor-bp-md -o iechor-bp-ppt
   %(prog)s generate -i llm-lecture-md -o llm-lecture-ppt --mode detailed
   %(prog)s handout -i llm-lecture-md/1.md -o output/handouts
+  %(prog)s kit -i llm-lecture-md/1.md -o output/lecture-kit-demo
   %(prog)s template --theme modern --output templates/modern.pptx
   %(prog)s template --all
   %(prog)s check
@@ -522,6 +560,14 @@ Examples:
     handout_parser.add_argument('-i', '--input', required=True, help='Input markdown file or directory')
     handout_parser.add_argument('-o', '--output', required=True, help='Output directory for handout markdown')
     handout_parser.add_argument('-c', '--clean', action='store_true', help='Clean existing handout files first')
+
+    kit_parser = subparsers.add_parser(
+        'kit',
+        help='One-shot lecture kit: editable PPTX, instructor handout, and quality report',
+    )
+    kit_parser.add_argument('-i', '--input', required=True, help='Input markdown file or directory')
+    kit_parser.add_argument('-o', '--output', required=True, help='Output directory')
+    kit_parser.add_argument('-t', '--template', default='templates/modern_template.pptx', help='Template path')
     
     # Template command
     tpl_parser = subparsers.add_parser('template', help='Generate PowerPoint templates')
@@ -604,6 +650,18 @@ def main():
             input_path=args.input,
             output_dir=args.output,
             clean_existing=args.clean,
+        )
+        return 0 if stats['failed'] == 0 else 1
+
+    elif args.command == 'kit':
+        template = args.template
+        if template and not os.path.exists(template):
+            logger.warning(f"Template not found: {template}; using built-in layouts")
+            template = None
+        stats = generate_lecture_kit(
+            input_path=args.input,
+            output_dir=args.output,
+            template_path=template,
         )
         return 0 if stats['failed'] == 0 else 1
     
