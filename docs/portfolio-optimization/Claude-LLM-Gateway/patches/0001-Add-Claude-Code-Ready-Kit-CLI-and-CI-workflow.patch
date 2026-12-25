@@ -1,0 +1,488 @@
+From 26b92916ffd4f54f1526b275e1c4d0d421cc05ba Mon Sep 17 00:00:00 2001
+From: Cursor Agent <cursoragent@cursor.com>
+Date: Fri, 25 Dec 2026 05:59:13 +0000
+Subject: [PATCH] Add Claude Code Ready Kit CLI and CI workflow
+
+Introduce `claude-llm-gateway ready` with gateway-ready-report.json,
+preflight checks for OpenRouter key and model catalog, and docs for the
+product wedge. Add GitHub Actions running npm run check.
+---
+ .github/workflows/ci.yml      |  22 +++++
+ README.md                     |  13 +++
+ bin/cli.js                    |  63 +++++++++++++-
+ docs/PRODUCT_WEDGE.md         |  37 ++++++++
+ src/ready-check.js            | 159 ++++++++++++++++++++++++++++++++++
+ test/integration/cli.test.js  |  20 +++++
+ test/unit/ready-check.test.js |  67 ++++++++++++++
+ 7 files changed, 380 insertions(+), 1 deletion(-)
+ create mode 100644 .github/workflows/ci.yml
+ create mode 100644 docs/PRODUCT_WEDGE.md
+ create mode 100644 src/ready-check.js
+ create mode 100644 test/unit/ready-check.test.js
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..f322e1b
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1,22 @@
++name: CI
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++    branches: [main]
++
++jobs:
++  test:
++    runs-on: ubuntu-latest
++    strategy:
++      matrix:
++        node-version: [18.x, 20.x]
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: ${{ matrix.node-version }}
++          cache: npm
++      - run: npm ci
++      - run: npm run check
+\ No newline at end of file
+diff --git a/README.md b/README.md
+index d4b87d2..85dea32 100644
+--- a/README.md
++++ b/README.md
+@@ -43,6 +43,18 @@ GATEWAY_PORT=8765
+ GATEWAY_HOST=localhost
+ ```
+ 
++## Ready (Claude Code Ready Kit)
++
++One-shot preflight before you start the server or point Claude Code at the gateway:
++
++```bash
++claude-llm-gateway ready
++# writes gateway-ready-report.json and prints export ANTHROPIC_BASE_URL=...
++claude-llm-gateway ready --probe   # also GET /health when the gateway is already running
++```
++
++See [docs/PRODUCT_WEDGE.md](docs/PRODUCT_WEDGE.md).
++
+ ## Start
+ 
+ ```bash
+@@ -76,6 +88,7 @@ Claude Code sends a long system prompt, `max_tokens` well above 8192, and `tool_
+ 
+ | Command | What it does |
+ |---|---|
++| `claude-llm-gateway ready` | Preflight + `gateway-ready-report.json` + Claude Code env snippet |
+ | `claude-llm-gateway start` | Run the API. `--port`, `--host`, `--daemon`, `--debug` |
+ | `claude-llm-gateway stop` | Stop a daemon started by this CLI |
+ | `claude-llm-gateway status` | Health and provider summary. `--url` for a remote gateway |
+diff --git a/bin/cli.js b/bin/cli.js
+index 02bc544..32b9775 100755
+--- a/bin/cli.js
++++ b/bin/cli.js
+@@ -12,6 +12,7 @@ const fs = require('fs');
+ 
+ const ClaudeLLMGateway = require('../src/server');
+ const DynamicConfigManager = require('../src/config/dynamic-config-manager');
++const { runReadyChecks } = require('../src/ready-check');
+ const packageJson = require('../package.json');
+ 
+ // Helper function to display providers summary
+@@ -607,6 +608,65 @@ program
+     }
+   });
+ 
++// Ready command — Claude Code Ready Kit
++program
++  .command('ready')
++  .description('Preflight checks and Claude Code env snippet (writes gateway-ready-report.json)')
++  .option('-o, --output <path>', 'Report JSON path', 'gateway-ready-report.json')
++  .option('--json-only', 'Print report JSON to stdout only')
++  .option('--probe', 'Also call /health on the gateway URL')
++  .option('-u, --url <url>', 'Gateway base URL for health probe and ANTHROPIC_BASE_URL')
++  .option('-p, --port <port>', 'Gateway port when --url is not set', process.env.GATEWAY_PORT || '8765')
++  .option('--host <host>', 'Gateway host when --url is not set', process.env.GATEWAY_HOST || '127.0.0.1')
++  .action(async (options) => {
++    try {
++      let baseUrl = options.url;
++      if (baseUrl) {
++        baseUrl = baseUrl.replace(/\/$/, '');
++      }
++      const report = await runReadyChecks({
++        projectRoot: process.cwd(),
++        host: options.host,
++        port: parseInt(options.port, 10),
++        baseUrl,
++        probeHealth: Boolean(options.probe || options.url),
++        configManagerOptions: {
++          configPath: process.env.PROVIDERS_CONFIG_PATH,
++        },
++      });
++
++      const outPath = path.resolve(options.output);
++      fs.writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
++
++      if (options.jsonOnly) {
++        process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
++      } else {
++        console.log(chalk.blue('\n🧰 Claude Code Ready Kit'));
++        console.log(chalk.gray(`Report: ${outPath}`));
++        for (const check of report.checks) {
++          const icon = check.ok ? chalk.green('✅') : chalk.red('❌');
++          console.log(`${icon} ${check.id}: ${check.message}`);
++        }
++        console.log(chalk.blue('\n📋 Claude Code:'));
++        console.log(chalk.cyan(report.claude_code.env_export));
++        if (report.claude_code.env_auth) {
++          console.log(chalk.cyan(report.claude_code.env_auth));
++        }
++        for (const note of report.claude_code.notes) {
++          console.log(chalk.gray(`   ${note}`));
++        }
++        if (!report.ready) {
++          console.log(chalk.yellow('\n⚠️ Not ready yet — fix failed checks above, then re-run `claude-llm-gateway ready`.'));
++          process.exit(1);
++        }
++        console.log(chalk.green('\n✅ Ready for Claude Code'));
++      }
++    } catch (error) {
++      console.error(chalk.red('❌ Ready check failed:'), error.message);
++      process.exit(1);
++    }
++  });
++
+ // Status command
+ program
+   .command('status')
+@@ -675,7 +735,8 @@ program
+       console.log(`1. cd ${installDir}`);
+       console.log('2. cp .env.example .env');
+       console.log('3. Edit .env and set OPENROUTER_API_KEY');
+-      console.log('4. claude-llm-gateway start');
++      console.log('4. claude-llm-gateway ready');
++      console.log('5. claude-llm-gateway start');
+ 
+     } catch (error) {
+       console.error(chalk.red('❌ Installation failed:'), error.message);
+diff --git a/docs/PRODUCT_WEDGE.md b/docs/PRODUCT_WEDGE.md
+new file mode 100644
+index 0000000..15924f9
+--- /dev/null
++++ b/docs/PRODUCT_WEDGE.md
+@@ -0,0 +1,37 @@
++# Product wedge: Claude Code Ready Kit
++
++## ICP
++
++Developers running **Claude Code** locally who want a single OpenRouter-backed gateway without reading the full README or wiring env vars by hand.
++
++## Job-to-be-done
++
++Before the first `claude` session, confirm keys, model catalog, and copy the exact `ANTHROPIC_BASE_URL` (and optional auth) — with a machine-readable report for CI and onboarding docs.
++
++## Wedge command
++
++```bash
++cp .env.example .env   # set OPENROUTER_API_KEY
++claude-llm-gateway ready
++# → gateway-ready-report.json + terminal env snippet
++export ANTHROPIC_BASE_URL=http://127.0.0.1:8765
++claude-llm-gateway start
++```
++
++## Alternatives and migration cost
++
++| Alternative | Cost to switch |
++|-------------|----------------|
++| Point Claude Code at Anthropic directly | Lose model routing / OpenRouter pricing |
++| LiteLLM / custom proxy | Higher setup; no bundled Claude Messages compatibility tests |
++| Manual README steps | Error-prone; no JSON report for automation |
++
++## Moat (honest)
++
++- Claude Messages + streaming + tool_use compatibility test suite in this repo
++- Live OpenRouter catalog sync with offline static fallback
++- Ready Kit ties onboarding to the same metrics file ops can gate in CI
++
++## Uncertainty
++
++Market size for “Claude Code + OpenRouter gateway” is niche vs general LLM proxies; wedge optimizes **time-to-first-successful-request**, not enterprise sales.
+\ No newline at end of file
+diff --git a/src/ready-check.js b/src/ready-check.js
+new file mode 100644
+index 0000000..9b0d966
+--- /dev/null
++++ b/src/ready-check.js
+@@ -0,0 +1,159 @@
++/**
++ * Claude Code Ready Kit — preflight checks before pointing Claude Code at the gateway.
++ */
++
++const path = require('path');
++const fs = require('fs');
++const DynamicConfigManager = require('./config/dynamic-config-manager');
++
++const KIT_VERSION = '1.0.0';
++
++function maskSecret(value) {
++  if (!value || typeof value !== 'string') {
++    return null;
++  }
++  if (value.length <= 8) {
++    return '***';
++  }
++  return `${value.slice(0, 4)}…${value.slice(-4)}`;
++}
++
++function summarizeCatalog(config) {
++  if (!config || !config.providers) {
++    return { total_providers: 0, total_models: 0, model_source: 'none' };
++  }
++  let totalModels = 0;
++  for (const entry of Object.values(config.providers)) {
++    totalModels += (entry.models || []).length;
++  }
++  return {
++    total_providers: Object.keys(config.providers).length,
++    total_models: totalModels,
++    model_source: config.model_source || 'static',
++    generated_at: config.generated_at || null,
++  };
++}
++
++function pushCheck(report, id, ok, message, extra = {}) {
++  const entry = { id, ok, message, ...extra };
++  report.checks.push(entry);
++  return entry;
++}
++
++/**
++ * @param {object} options
++ * @param {string} [options.projectRoot] Repo root for .env lookup
++ * @param {string} [options.host]
++ * @param {number} [options.port]
++ * @param {boolean} [options.ensureCatalog] Run discoverProviders if catalog missing/stale
++ * @param {string} [options.baseUrl] When set, probe /health on a running gateway
++ * @param {typeof fetch} [options.fetchImpl]
++ */
++async function runReadyChecks(options = {}) {
++  const projectRoot = options.projectRoot || process.cwd();
++  const host = options.host || process.env.GATEWAY_HOST || '127.0.0.1';
++  const port = Number(options.port || process.env.GATEWAY_PORT || 8765);
++  const baseUrl = (options.baseUrl || `http://${host}:${port}`).replace(/\/$/, '');
++
++  const report = {
++    kit_version: KIT_VERSION,
++    generated_at: new Date().toISOString(),
++    gateway: { host, port, base_url: baseUrl },
++    ready: false,
++    checks: [],
++    catalog: null,
++    claude_code: {
++      anthropic_base_url: baseUrl,
++      env_export: `export ANTHROPIC_BASE_URL=${baseUrl}`,
++      notes: [],
++    },
++  };
++
++  const envPath = path.join(projectRoot, '.env');
++  if (fs.existsSync(envPath)) {
++    require('dotenv').config({ path: envPath });
++  }
++
++  const openRouterKey = process.env.OPENROUTER_API_KEY || '';
++  if (fs.existsSync(envPath)) {
++    pushCheck(report, 'env_file', true, `Found .env at ${envPath}`);
++  } else if (openRouterKey.trim()) {
++    pushCheck(report, 'env_file', true, 'No .env file; OPENROUTER_API_KEY loaded from environment');
++  } else {
++    pushCheck(report, 'env_file', false, 'No .env in current directory and OPENROUTER_API_KEY not set');
++  }
++  if (openRouterKey.trim()) {
++    pushCheck(report, 'openrouter_api_key', true, 'OPENROUTER_API_KEY is set', {
++      masked: maskSecret(openRouterKey),
++    });
++  } else {
++    pushCheck(report, 'openrouter_api_key', false, 'OPENROUTER_API_KEY is missing');
++  }
++
++  const gatewayApiKey = process.env.GATEWAY_API_KEY || '';
++  if (gatewayApiKey.trim()) {
++    report.claude_code.notes.push(
++      'Gateway requires GATEWAY_API_KEY: set ANTHROPIC_AUTH_TOKEN to the same value when using Claude Code.'
++    );
++    report.claude_code.env_auth = 'export ANTHROPIC_AUTH_TOKEN=<your GATEWAY_API_KEY>';
++  }
++
++  const configManager = new DynamicConfigManager(
++    options.configManagerOptions || {}
++  );
++
++  let config = await configManager.loadConfig();
++  const needsCatalog =
++    options.ensureCatalog !== false
++    && (!config || (await configManager.shouldUpdateConfig()));
++
++  if (needsCatalog) {
++    await configManager.discoverProviders();
++    config = await configManager.loadConfig();
++  }
++
++  const summary = summarizeCatalog(config);
++  report.catalog = summary;
++  if (summary.total_models > 0) {
++    pushCheck(report, 'model_catalog', true, `Model catalog ready (${summary.total_models} models, source=${summary.model_source})`, summary);
++  } else {
++    pushCheck(report, 'model_catalog', false, 'Model catalog empty — run `claude-llm-gateway models sync`');
++  }
++
++  const syncInfo = configManager.getLastSyncInfo ? configManager.getLastSyncInfo() : null;
++  if (syncInfo && syncInfo.source === 'static' && !openRouterKey.trim()) {
++    pushCheck(report, 'openrouter_sync', false, 'Static catalog only; OpenRouter sync needs OPENROUTER_API_KEY');
++  } else if (syncInfo && syncInfo.ok) {
++    pushCheck(report, 'openrouter_sync', true, `OpenRouter sync ok (${syncInfo.total_models} models)`, { sync: syncInfo });
++  } else if (summary.total_models > 0) {
++    pushCheck(report, 'openrouter_sync', true, 'Using static/fallback catalog (offline or sync skipped)', { sync: syncInfo || {} });
++  } else {
++    pushCheck(report, 'openrouter_sync', false, 'No model catalog available for sync status');
++  }
++
++  if (options.baseUrl || options.probeHealth) {
++    const fetchImpl = options.fetchImpl || require('node-fetch');
++    try {
++      const res = await fetchImpl(`${baseUrl}/health`, { headers: { Connection: 'close' } });
++      if (res.ok) {
++        const body = await res.json();
++        pushCheck(report, 'gateway_health', true, 'Gateway /health OK', { status: body.status || 'ok' });
++      } else {
++        pushCheck(report, 'gateway_health', false, `Gateway /health returned ${res.status}`);
++      }
++    } catch (err) {
++      pushCheck(report, 'gateway_health', false, `Gateway not reachable at ${baseUrl} (${err.message})`);
++    }
++  }
++
++  report.ready = report.checks.every((c) => c.ok);
++  report.quality_score = report.checks.filter((c) => c.ok).length;
++  return report;
++}
++
++module.exports = {
++  KIT_VERSION,
++  maskSecret,
++  summarizeCatalog,
++  runReadyChecks,
++};
+\ No newline at end of file
+diff --git a/test/integration/cli.test.js b/test/integration/cli.test.js
+index b5bd85e..09f6362 100644
+--- a/test/integration/cli.test.js
++++ b/test/integration/cli.test.js
+@@ -39,6 +39,26 @@ describe('CLI model catalog commands', () => {
+     expect(out).not.toMatch(/multi-llm-gateway/);
+   });
+ 
++  test('ready writes gateway-ready-report.json', () => {
++    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cliready-'));
++    const reportPath = path.join(tmp, 'gateway-ready-report.json');
++    const env = {
++      ...ENV,
++      OPENROUTER_API_KEY: 'test-openrouter-key-12345678',
++      PROVIDERS_CONFIG_PATH: TMP_CONFIG,
++    };
++    const out = execFileSync(
++      'node',
++      [CLI, 'ready', '-o', reportPath],
++      { env, encoding: 'utf8', cwd: tmp, timeout: 120000 }
++    );
++    expect(out).toMatch(/Claude Code Ready Kit/);
++    expect(out).toMatch(/ANTHROPIC_BASE_URL/);
++    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
++    expect(report.kit_version).toBeTruthy();
++    expect(report.ready).toBe(true);
++  });
++
+   test('models sync reports static fallback when OpenRouter disabled', () => {
+     const out = runCli(['models', 'sync']);
+     expect(out).toMatch(/static fallback|used static fallback/i);
+diff --git a/test/unit/ready-check.test.js b/test/unit/ready-check.test.js
+new file mode 100644
+index 0000000..58d120a
+--- /dev/null
++++ b/test/unit/ready-check.test.js
+@@ -0,0 +1,67 @@
++const fs = require('fs');
++const os = require('os');
++const path = require('path');
++const { runReadyChecks, maskSecret, summarizeCatalog } = require('../../src/ready-check');
++
++describe('ready-check', () => {
++  test('maskSecret hides middle of key', () => {
++    expect(maskSecret('abcdefghij')).toBe('abcd…ghij');
++    expect(maskSecret('short')).toBe('***');
++  });
++
++  test('summarizeCatalog counts models', () => {
++    const summary = summarizeCatalog({
++      model_source: 'static',
++      providers: {
++        openai: { models: ['a', 'b'] },
++        anthropic: { models: ['c'] },
++      },
++    });
++    expect(summary.total_models).toBe(3);
++    expect(summary.total_providers).toBe(2);
++  });
++
++  test('runReadyChecks passes with key and static catalog', async () => {
++    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ready-'));
++    const configPath = path.join(tmp, 'providers.json');
++    fs.writeFileSync(
++      path.join(tmp, '.env'),
++      'OPENROUTER_API_KEY=test-openrouter-key-12345678\n',
++      'utf8'
++    );
++    process.env.OPENROUTER_API_KEY = 'test-openrouter-key-12345678';
++    process.env.ENABLE_OPENROUTER_SYNC = 'false';
++    process.env.PROVIDERS_CONFIG_PATH = configPath;
++
++    const report = await runReadyChecks({
++      projectRoot: tmp,
++      configManagerOptions: { configPath, openRouterSyncEnabled: false },
++    });
++
++    expect(report.checks.find((c) => c.id === 'openrouter_api_key').ok).toBe(true);
++    expect(report.catalog.total_models).toBeGreaterThan(0);
++    expect(report.ready).toBe(true);
++    expect(report.claude_code.env_export).toMatch(/ANTHROPIC_BASE_URL=/);
++  });
++
++  test('runReadyChecks fails without OPENROUTER_API_KEY and empty catalog', async () => {
++    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ready-fail-'));
++    const configPath = path.join(tmp, 'providers.json');
++    const saved = process.env.OPENROUTER_API_KEY;
++    delete process.env.OPENROUTER_API_KEY;
++    process.env.ENABLE_OPENROUTER_SYNC = 'false';
++    process.env.PROVIDERS_CONFIG_PATH = configPath;
++
++    const report = await runReadyChecks({
++      projectRoot: tmp,
++      ensureCatalog: false,
++      configManagerOptions: { configPath, openRouterSyncEnabled: false },
++    });
++
++    expect(report.ready).toBe(false);
++    expect(report.checks.find((c) => c.id === 'openrouter_api_key').ok).toBe(false);
++    if (saved) {
++      process.env.OPENROUTER_API_KEY = saved;
++    }
++  });
++});
+\ No newline at end of file
+-- 
+2.43.0
+
